@@ -63,6 +63,12 @@ c['recording_root'] = str(demo / 'recordings' / (datetime.datetime.now().strftim
 output.write_text(json.dumps(c, ensure_ascii=False, indent=2) + '\n')
 PY
 source "$ROOT/scripts/env.sh"
+# VA discovery depends on the host Mesa/DRM stack. GStreamer can cache a
+# device-less VA plugin even after the driver is fixed. Scan once per demo
+# launch, sharing the fresh registry between the server and the NVR.
+export GST_REGISTRY="$RUN/gst-registry.bin"
+export GST_REGISTRY_1_0="$GST_REGISTRY"
+rm -f -- "$GST_REGISTRY"
 start_process() {
     local name=$1 bin=$2; shift 2
     nohup "$bin" "$@" >"$RUN/$name.log" 2>&1 9>&- < /dev/null &
@@ -101,6 +107,13 @@ if [[ "${npu_env[0]}" == yes ]]; then
     export LD_LIBRARY_PATH="$python_libdir:$LD_LIBRARY_PATH"
     export LD_PRELOAD="$python_library${LD_PRELOAD:+:$LD_PRELOAD}"
 fi
+for codec in 264 265; do
+    if grep -Fq "[H.$codec," "$RUN/server.log" && ! gst-inspect-1.0 "vah${codec}dec" >/dev/null; then
+        echo "VA デコーダー vah${codec}dec が使用できません。Mesa、libdrm、/dev/dri のアクセス権を確認してください。" >&2
+        if alive "$RUN/server.pid"; then read -r pid _ < "$RUN/server.pid"; kill -TERM "$pid"; fi
+        exit 1
+    fi
+done
 start_process nvr "$NVR" "$RUN/config.json"
 sleep 3
 if ! alive "$RUN/nvr.pid"; then
