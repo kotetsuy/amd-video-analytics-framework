@@ -62,7 +62,7 @@ import datetime
 c['recording_root'] = str(demo / 'recordings' / (datetime.datetime.now().strftime('%Y%m%d-%H%M%S-%f')))
 output.write_text(json.dumps(c, ensure_ascii=False, indent=2) + '\n')
 PY
-source "$ROOT/scripts/env.sh"
+source "$ROOT/repair_gstreamer.sh"
 start_process() {
     local name=$1 bin=$2; shift 2
     nohup "$bin" "$@" >"$RUN/$name.log" 2>&1 9>&- < /dev/null &

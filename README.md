@@ -1,4 +1,4 @@
-<!-- source: README.ja.md 7e2fe600bf7dbc925d7fa2335f5c56f39d442e08 -->
+<!-- source: README.ja.md effc63507bb321d259a575167ba62cbcfb206888 -->
 # AMD Video Analytics Framework
 
 [日本語](README.ja.md)
@@ -10,6 +10,20 @@ A GStreamer-based video analytics framework for AMD APUs. Decoding of camera fee
 [![NVR demo introduction video (YouTube)](https://img.youtube.com/vi/QlGT5R7RIhc/maxresdefault.jpg)](https://www.youtube.com/watch?v=QlGT5R7RIhc)
 
 For details and launch instructions of the NVR demo, which records multiple cameras while displaying detection results, see the [NVR demo](docs/guide/nvr-demo.md).
+
+### Recover blank AMDNVR video
+
+After an OS or GStreamer update, recording may continue while the video wall stays blank. For example, bundled libdrm 2.4.131 failed to initialize the GPU with host Mesa 26.2.4, leaving the H.264 decoder `vah264dec` missing from the cached registry.
+
+To recover the 16-video demo, run these commands from the repository root. This briefly interrupts recording. New recordings go into a separate directory after restart.
+
+```bash
+./stop_all.sh && ./repair_gstreamer.sh && ./start_all.sh
+```
+
+`start_all.sh` prefers the host libdrm within the demo and rebuilds the dedicated registry at `.deps/gst-registry-nvr.bin` if it is missing or `vah264dec` is unavailable. `./repair_gstreamer.sh` forces a rebuild and replaces the registry only after checking the decoder and RTSP elements. It requires no sudo and leaves system libraries and other applications' caches untouched.
+
+Check for moving video after restart. If recovery fails, check access to `/dev/dri/renderD128`, the Mesa driver, and `artifacts/video-demo/run/nvr.log`.
 
 ## Features
 
